@@ -11,7 +11,12 @@ use Doctrine\ORM\Mapping as ORM;
  * The media itself lives in DigitalOcean Spaces; this row only keeps the object
  * keys, so the bucket can be moved or put behind a CDN without touching the data.
  *
- * @ORM\Table(name="reel_table")
+ * @ORM\Table(name="reel_table",
+ *     uniqueConstraints={@ORM\UniqueConstraint(name="reel_objectkey_unique", columns={"objectkey"})},
+ *     indexes={
+ *         @ORM\Index(name="reel_feed_idx", columns={"enabled", "review", "created"}),
+ *         @ORM\Index(name="reel_lastview_idx", columns={"lastview"})
+ *     })
  * @ORM\Entity(repositoryClass="AppBundle\Repository\ReelRepository")
  */
 class Reel

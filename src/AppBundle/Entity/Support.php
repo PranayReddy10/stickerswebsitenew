@@ -7,7 +7,8 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Support
  *
- * @ORM\Table(name="support_table")
+ * @ORM\Table(name="support_table",
+ *     indexes={@ORM\Index(name="support_kind_idx", columns={"kind"})})
  * @ORM\Entity(repositoryClass="AppBundle\Repository\SupportRepository")
  */
 class Support

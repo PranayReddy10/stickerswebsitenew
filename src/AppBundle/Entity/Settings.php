@@ -10,7 +10,13 @@ use MediaBundle\Entity\Media;
 /**
  * Settings
  *
- * @ORM\Table(name="settings_table")
+ * @ORM\Table(name="settings_table",
+ *     indexes={
+ *         @ORM\Index(name="settings_logo_idx", columns={"logo_id"}),
+ *         @ORM\Index(name="settings_favicon_idx", columns={"favicon_id"}),
+ *         @ORM\Index(name="settings_webadsbanner_idx", columns={"webadsbanner_id"}),
+ *         @ORM\Index(name="settings_webadsreelbanner_idx", columns={"webadsreelbanner_id"})
+ *     })
  * @ORM\Entity(repositoryClass="AppBundle\Repository\SettingsRepository")
  */
 class Settings 

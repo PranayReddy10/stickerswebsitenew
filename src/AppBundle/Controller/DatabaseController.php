@@ -49,6 +49,7 @@ class DatabaseController extends Controller
         return $this->render('AppBundle:Database:index.html.twig', array(
             'safe' => $plan['safe'],
             'manual' => $plan['manual'],
+            'groups' => $this->group($plan['manual']),
             'failures' => $failures,
             'orphans' => $this->orphans($plan['manual']),
             'tables' => $this->tables(),
@@ -280,6 +281,40 @@ class DatabaseController extends Controller
         // Nullability is not part of what MySQL compares, so leave it out: only
         // the type and, for text, the collation decide whether 150 comes back.
         return $row['kind'] . (empty($row['collation']) ? '' : ' ' . $row['collation']);
+    }
+
+    /**
+     * Sorts what is left into the kinds that want different answers.
+     *
+     * <p>In one list these read as thirty things wrong with the database, and
+     * they are mostly nothing of the sort: Doctrine restates a column's own
+     * definition back at you whenever its comparator is unsure, and it asks to
+     * drop any index it was not told about - which includes every index these
+     * migrations created on purpose, and any your host's tooling added. Mixed
+     * together, the handful that matter cannot be seen.
+     */
+    private function group(array $manual)
+    {
+        $groups = array(
+            'index' => array(),
+            'key' => array(),
+            'retype' => array(),
+            'other' => array(),
+        );
+
+        foreach ($manual as $sql) {
+            if (preg_match('/^DROP INDEX /i', $sql)) {
+                $groups['index'][] = $sql;
+            } elseif (preg_match('/^ALTER TABLE \S+ ADD CONSTRAINT /i', $sql)) {
+                $groups['key'][] = $sql;
+            } elseif (preg_match('/^ALTER TABLE \S+ CHANGE /i', $sql)) {
+                $groups['retype'][] = $sql;
+            } else {
+                $groups['other'][] = $sql;
+            }
+        }
+
+        return $groups;
     }
 
     /** Every table the code maps, and whether it is actually there. */

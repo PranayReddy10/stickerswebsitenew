@@ -7,7 +7,8 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Device
  *
- * @ORM\Table(name="device_table")
+ * @ORM\Table(name="device_table",
+ *     indexes={@ORM\Index(name="device_seen_idx", columns={"seen"})})
  * @ORM\Entity(repositoryClass="AppBundle\Repository\DeviceRepository")
  */
 class Device

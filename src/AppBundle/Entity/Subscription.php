@@ -17,7 +17,13 @@ use Doctrine\ORM\Mapping as ORM;
  * the app says so outright, and the panel also treats a row nobody has confirmed
  * for a while as gone.
  *
- * @ORM\Table(name="subscription_table")
+ * @ORM\Table(name="subscription_table",
+ *     uniqueConstraints={@ORM\UniqueConstraint(name="subscription_token_idx", columns={"tokenhash"})},
+ *     indexes={
+ *         @ORM\Index(name="subscription_device_idx", columns={"device"}),
+ *         @ORM\Index(name="subscription_state_idx", columns={"state", "updated"}),
+ *         @ORM\Index(name="subscription_user_idx", columns={"user_id"})
+ *     })
  * @ORM\Entity(repositoryClass="AppBundle\Repository\SubscriptionRepository")
  */
 class Subscription

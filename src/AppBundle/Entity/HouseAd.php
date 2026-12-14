@@ -13,7 +13,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  * can never fail to fill. A phone with no connection to any ad network still has
  * these, because they come down with the settings and are cached.
  *
- * @ORM\Table(name="house_ad_table")
+ * @ORM\Table(name="house_ad_table",
+ *     indexes={
+ *         @ORM\Index(name="house_ad_format", columns={"format"}),
+ *         @ORM\Index(name="house_ad_image", columns={"image_id"})
+ *     })
  * @ORM\Entity(repositoryClass="AppBundle\Repository\HouseAdRepository")
  */
 class HouseAd

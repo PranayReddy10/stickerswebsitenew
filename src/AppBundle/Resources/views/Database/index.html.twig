@@ -34,6 +34,9 @@
               font-size:12px; line-height:1.75; overflow-x:auto; }
     .db-sql div { white-space:pre; }
     .db-sql .add { color:#9fe6c2; }
+    .db-sql .drop { color:#f3a6b7; }
+    .db-panel code { background:#eef1f5; color:#44506a; border-radius:4px; padding:1px 5px;
+                     font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11.5px; }
 
     .db-fail { border:1px solid #f6c6d1; border-radius:11px; padding:13px 15px; margin-bottom:10px;
                background:#fffafb; }
@@ -85,8 +88,12 @@
         {% else %}
             <div class="db-banner ok">
                 <div>
-                    <b>The database matches the code</b>
+                    <b>Nothing to add</b>
                     Every table and column the panel and the app use is there.
+                    {% if manual|length %}
+                        Doctrine would still say {{ manual|length }} other thing{{ manual|length == 1 ? '' : 's' }};
+                        almost all of it is noise, and it is sorted out below.
+                    {% endif %}
                 </div>
             </div>
         {% endif %}
@@ -135,16 +142,64 @@
                 </div>
             {% endif %}
 
-            {% if manual|length %}
+            {% if groups.index|length %}
+                <div class="db-panel">
+                    <h4>Do not run these</h4>
+                    <p class="sub">
+                        Doctrine asks to drop every index it was not told about. These
+                        are not junk: some this app created on purpose, and any named
+                        <code>wdbi_&hellip;</code> was added by your host's own tooling to make
+                        a query faster. Dropping them loses that and gains nothing.
+                        They are listed only so you know why the number below is large.
+                    </p>
+                    <div class="db-sql">
+                        {% for sql in groups.index %}<div class="drop">{{ sql }};</div>{% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if groups.key|length %}
+                <div class="db-panel">
+                    <h4>Foreign keys</h4>
+                    <p class="sub">
+                        Integrity only: nothing in the app or the panel needs these to
+                        work. What is standing in the way of each one is counted from
+                        your own data further down this page.
+                    </p>
+                    <div class="db-sql">
+                        {% for sql in groups.key %}<div>{{ sql }};</div>{% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if groups.retype|length %}
+                <div class="db-panel">
+                    <h4>Column definitions Doctrine would restate</h4>
+                    <p class="sub">
+                        Usually nothing to do. Doctrine writes a column's definition out
+                        again whenever its reading of the live column is not exactly its
+                        reading of the mapping - a collation it does not recognise is
+                        enough - so most of these would change the column to what it
+                        already is. Worth reading only if a particular field is
+                        misbehaving; running one rewrites the column, which on a large
+                        table locks it for as long as that takes.
+                    </p>
+                    <div class="db-sql">
+                        {% for sql in groups.retype %}<div>{{ sql }};</div>{% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if groups.other|length %}
                 <div class="db-panel">
                     <h4>Left for you</h4>
                     <p class="sub">
-                        Doctrine would also do these, and this page will not: each one
-                        changes or removes something that already exists, or depends on
-                        the data already being in order. Run them yourself if you are sure.
+                        Everything else Doctrine would do and this page will not, because
+                        each one changes or removes something that already exists. Run
+                        them yourself if you are sure.
                     </p>
                     <div class="db-sql">
-                        {% for sql in manual %}<div>{{ sql }};</div>{% endfor %}
+                        {% for sql in groups.other %}<div>{{ sql }};</div>{% endfor %}
                     </div>
                 </div>
             {% endif %}
