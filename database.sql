@@ -42,7 +42,10 @@ CREATE TABLE `category_table` (
 
 CREATE TABLE `device_table` (
   `id` int(11) NOT NULL,
-  `token` longtext NOT NULL
+  `token` longtext NOT NULL,
+  `created` datetime DEFAULT NULL,
+  `seen` datetime DEFAULT NULL,
+  `opens` int(11) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
 
 -- --------------------------------------------------------
@@ -241,7 +244,39 @@ CREATE TABLE `settings_table` (
   `interstitialvungleid` varchar(255) DEFAULT NULL,
   `interstitialinmobiid` varchar(255) DEFAULT NULL,
   `rewardedvungleid` varchar(255) DEFAULT NULL,
-  `rewardedinmobiid` varchar(255) DEFAULT NULL
+  `rewardedinmobiid` varchar(255) DEFAULT NULL,
+  `nativevungleid` varchar(255) DEFAULT NULL,
+  `nativeinmobiid` varchar(255) DEFAULT NULL,
+  `startioappid` varchar(255) DEFAULT NULL,
+  `manuallogin` varchar(255) DEFAULT NULL,
+  `terms` text DEFAULT NULL,
+  `deleteaccount` text DEFAULT NULL,
+  `reelsenabled` varchar(255) DEFAULT NULL,
+  `reelsautopublish` varchar(255) DEFAULT NULL,
+  `reelsnativeitem` int(11) DEFAULT NULL,
+  `shopenabled` varchar(255) DEFAULT NULL,
+  `shopbutton` varchar(255) DEFAULT NULL,
+  `shopname` varchar(255) DEFAULT NULL,
+  `shopurl` varchar(500) DEFAULT NULL,
+  `shopapiurl` varchar(500) DEFAULT NULL,
+  `shopapikey` varchar(500) DEFAULT NULL,
+  `webadsenabled` varchar(255) DEFAULT NULL,
+  `webadshead` text DEFAULT NULL,
+  `webadstop` text DEFAULT NULL,
+  `webadsfeed` text DEFAULT NULL,
+  `webadsbottom` text DEFAULT NULL,
+  `webadsreel` text DEFAULT NULL,
+  `webadsevery` int(11) DEFAULT NULL,
+  `webadsbannerurl` varchar(500) DEFAULT NULL,
+  `webadsbannertext` varchar(255) DEFAULT NULL,
+  `webadsbanner_id` int(11) DEFAULT NULL,
+  `webadsreelbanner_id` int(11) DEFAULT NULL,
+  `sitename` varchar(255) DEFAULT NULL,
+  `sitedescription` text DEFAULT NULL,
+  `sitekeywords` varchar(500) DEFAULT NULL,
+  `siteenabled` varchar(255) DEFAULT NULL,
+  `logo_id` int(11) DEFAULT NULL,
+  `favicon_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
 
 -- --------------------------------------------------------
@@ -287,7 +322,9 @@ CREATE TABLE `support_table` (
   `email` varchar(255) NOT NULL,
   `subject` varchar(255) NOT NULL,
   `message` longtext NOT NULL,
-  `created` datetime NOT NULL
+  `created` datetime NOT NULL,
+  `kind` varchar(32) DEFAULT NULL,
+  `targetid` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
 
 -- --------------------------------------------------------
@@ -609,6 +646,137 @@ ALTER TABLE `stickers_table`
 ALTER TABLE `user_followers`
   ADD CONSTRAINT `FK_84E87043A76ED395` FOREIGN KEY (`user_id`) REFERENCES `fos_user_table` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `FK_84E87043AC24F853` FOREIGN KEY (`follower_id`) REFERENCES `fos_user_table` (`id`) ON DELETE CASCADE;
+-- --------------------------------------------------------
+
+--
+-- Tables added after this dump was first taken. They sit at the end because
+-- each one references `fos_user_table`, whose primary key is added in the
+-- section above: a foreign key cannot point at a column that is not a key yet.
+--
+
+--
+-- Table structure for table `reel_table`
+--
+
+CREATE TABLE `reel_table` (
+  `id`        int(11)      NOT NULL AUTO_INCREMENT,
+  `user_id`   int(11)      DEFAULT NULL,
+  `type`      varchar(16)  NOT NULL DEFAULT 'video',
+  `objectkey` varchar(500) NOT NULL,
+  `thumbkey`  varchar(500) DEFAULT NULL,
+  `caption`   longtext     DEFAULT NULL,
+  `width`     int(11)      DEFAULT NULL,
+  `height`    int(11)      DEFAULT NULL,
+  `duration`  int(11)      DEFAULT NULL,
+  `views`     int(11)      NOT NULL DEFAULT 0,
+  `likes`     int(11)      NOT NULL DEFAULT 0,
+  `enabled`   tinyint(1)   NOT NULL DEFAULT 1,
+  `review`    tinyint(1)   NOT NULL DEFAULT 0,
+  `created`   datetime     NOT NULL,
+  `lastview`  datetime     DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `reel_user_idx` (`user_id`),
+  KEY `reel_lastview_idx` (`lastview`),
+  KEY `reel_feed_idx` (`enabled`, `review`, `created`),
+  CONSTRAINT `fk_reel_user` FOREIGN KEY (`user_id`) REFERENCES `fos_user_table` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+
+--
+-- Table structure for table `reel_like_table`
+--
+
+CREATE TABLE `reel_like_table` (
+  `id`      int(11)  NOT NULL AUTO_INCREMENT,
+  `reel_id` int(11)  DEFAULT NULL,
+  `user_id` int(11)  DEFAULT NULL,
+  `created` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reel_user_unique` (`reel_id`, `user_id`),
+  KEY `reel_like_user_idx` (`user_id`),
+  CONSTRAINT `fk_reel_like_reel` FOREIGN KEY (`reel_id`) REFERENCES `reel_table` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_reel_like_user` FOREIGN KEY (`user_id`) REFERENCES `fos_user_table` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+
+--
+-- Table structure for table `subscription_table`
+--
+
+CREATE TABLE `subscription_table` (
+  `id`            int(11)      NOT NULL AUTO_INCREMENT,
+  `user_id`       int(11)      DEFAULT NULL,
+  `device`        varchar(191) DEFAULT NULL,
+  `product`       varchar(191) DEFAULT NULL,
+  `purchasetoken` longtext     DEFAULT NULL,
+  `tokenhash`     varchar(40)  DEFAULT NULL,
+  `orderid`       varchar(191) DEFAULT NULL,
+  `state`         varchar(32)  NOT NULL,
+  `platform`      varchar(32)  NOT NULL,
+  `renewing`      tinyint(1)   NOT NULL,
+  `started`       datetime     DEFAULT NULL,
+  `created`       datetime     NOT NULL,
+  `updated`       datetime     NOT NULL,
+  `checks`        int(11)      NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `subscription_token_idx` (`tokenhash`),
+  KEY `subscription_device_idx` (`device`),
+  KEY `subscription_state_idx` (`state`, `updated`),
+  KEY `subscription_user_idx` (`user_id`),
+  CONSTRAINT `subscription_user_fk` FOREIGN KEY (`user_id`) REFERENCES `fos_user_table` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+
+--
+-- Table structure for table `house_ad_table`
+--
+
+CREATE TABLE `house_ad_table` (
+  `id`          int(11)      NOT NULL AUTO_INCREMENT,
+  `image_id`    int(11)      DEFAULT NULL,
+  `format`      varchar(32)  NOT NULL,
+  `title`       varchar(120) DEFAULT NULL,
+  `body`        varchar(255) DEFAULT NULL,
+  `cta`         varchar(40)  DEFAULT NULL,
+  `url`         varchar(500) DEFAULT NULL,
+  `enabled`     tinyint(1)   NOT NULL DEFAULT 1,
+  `weight`      int(11)      NOT NULL DEFAULT 1,
+  `impressions` int(11)      NOT NULL DEFAULT 0,
+  `clicks`      int(11)      NOT NULL DEFAULT 0,
+  `created`     datetime     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `house_ad_format` (`format`),
+  KEY `house_ad_image` (`image_id`),
+  CONSTRAINT `FK_house_ad_image` FOREIGN KEY (`image_id`) REFERENCES `media_table` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+
+--
+-- Table structure for table `house_ad_stat_table`
+--
+-- The unique key on (ad_id, day) is what makes the counting safe: reports are
+-- applied with INSERT ... ON DUPLICATE KEY UPDATE, so two phones reporting the
+-- same second cannot each read zero and each write one.
+--
+
+CREATE TABLE `house_ad_stat_table` (
+  `id`          int(11)     NOT NULL AUTO_INCREMENT,
+  `ad_id`       int(11)     NOT NULL,
+  `format`      varchar(32) NOT NULL,
+  `day`         date        NOT NULL,
+  `impressions` int(11)     NOT NULL DEFAULT 0,
+  `clicks`      int(11)     NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `house_ad_day` (`ad_id`, `day`),
+  KEY `house_stat_day` (`day`),
+  CONSTRAINT `FK_house_ad_stat_ad` FOREIGN KEY (`ad_id`) REFERENCES `house_ad_table` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci;
+
+--
+-- Indexes for the columns added above
+--
+CREATE INDEX `device_seen_idx` ON `device_table` (`seen`);
+CREATE INDEX `settings_logo_idx` ON `settings_table` (`logo_id`);
+CREATE INDEX `settings_favicon_idx` ON `settings_table` (`favicon_id`);
+CREATE INDEX `settings_webadsbanner_idx` ON `settings_table` (`webadsbanner_id`);
+CREATE INDEX `settings_webadsreelbanner_idx` ON `settings_table` (`webadsreelbanner_id`);
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
